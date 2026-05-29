@@ -1,0 +1,172 @@
+# ============================================================
+# ESPHome configuration for Waveshare ESP32-S3-RS485-CAN
+# Function: Modbus TCP ↔ RTU bridge (RS485)
+# Component: https://github.com/rosenrot00/esphome_modbus_bridge
+#
+# GPIO pinout:
+#   RS485 TX  : GPIO17
+#   RS485 RX  : GPIO18
+#   RS485 EN  : GPIO21  (DE/RE shared pin)
+#   CAN TX    : GPIO15
+#   CAN RX    : GPIO16
+#   I2C SDA   : GPIO5
+#   I2C SCL   : GPIO6
+# ============================================================
+
+substitutions:
+  device_name: "modbus-bridge"
+  friendly_name: "Modbus TCP-RTU Bridge"
+  rs485_tx_pin: GPIO17
+  rs485_rx_pin: GPIO18
+  # rs485_de_pin: GPIO21 – RS485 DE/RE řízení přes digitální izolátor U9
+  rs485_de_pin: GPIO21
+
+<<: !include common.yaml
+<<: !include wifi-ufo8.yaml
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  comment: "Waveshare ESP32-S3-RS485-CAN – Modbus TCP/RTU bridge"
+  on_boot:
+    priority: 600
+    then:
+      - lambda: |-
+          id(mb_bridge_enabled).publish_state(id(mb_bridge).is_enabled());
+
+esp32:
+  board: esp32-s3-devkitc-1
+  flash_size: 16MB
+  framework:
+    type: esp-idf
+
+logger:
+  level: INFO
+  baud_rate: 0
+
+external_components:
+  - source:
+      type: git
+      url: https://github.com/rosenrot00/esphome_modbus_bridge
+      ref: main
+    components: [modbus_bridge]
+
+uart:
+  id: uart_rs485
+  tx_pin: ${rs485_tx_pin}
+  rx_pin: ${rs485_rx_pin}
+  baud_rate: 9600
+  stop_bits: 1
+  parity: NONE
+  rx_buffer_size: 512
+
+modbus_bridge:
+  id: mb_bridge
+  uart_id: uart_rs485
+  tcp_port: 502
+  rtu_response_timeout: 1000      # Growatt odpovídá rychle, 3000 způsobovalo visení klientů
+  tcp_allowed_clients: 3          # zvýšeno – GBO může potřebovat více slotů při reconnectu
+  tcp_client_timeout: 10000       # sníženo z 60s na 10s – rychlejší uvolnění slotu
+  tcp_poll_interval: 20           # sníženo z 50ms – rychlejší detekce disconnect
+  de_pin: ${rs485_de_pin}         # GPIO21 → RS485_EN přes izolátor U9 → DE+RE na SP3485
+  re_pin: ${rs485_de_pin}         # RE a DE sdílený pin na SP3485
+  enabled: true
+
+  on_tcp_clients_changed:
+    then:
+      - lambda: |-
+          id(mb_tcp_clients).publish_state(count);
+      - logger.log:
+          format: "TCP clients connected: %d"
+          args: ['count']
+
+sensor:
+  - platform: template
+    name: "TCP Clients"
+    id: mb_tcp_clients
+    accuracy_decimals: 0
+    update_interval: never
+    icon: mdi:lan-connect
+    entity_category: diagnostic
+
+  - platform: template
+    name: "RTU Timeouts"
+    accuracy_decimals: 0
+    update_interval: 30s
+    icon: mdi:timer-alert-outline
+    entity_category: diagnostic
+    state_class: total_increasing
+    lambda: |-
+      return (int) id(mb_bridge).get_timeouts();
+
+  - platform: template
+    name: "TCP Dropped Packets (PID)"
+    accuracy_decimals: 0
+    update_interval: 30s
+    entity_category: diagnostic
+    state_class: total_increasing
+    lambda: |-
+      return (int) id(mb_bridge).get_drops_pid();
+
+  - platform: template
+    name: "RTU CRC Errors"
+    accuracy_decimals: 0
+    update_interval: 30s
+    entity_category: diagnostic
+    state_class: total_increasing
+    lambda: |-
+      return (int) id(mb_bridge).get_drops_rtu_crc();
+
+
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+switch:
+  - platform: template
+    id: mb_bridge_enabled
+    name: "Modbus Bridge Enabled"
+    restore_mode: ALWAYS_ON
+    optimistic: true
+    icon: mdi:bridge
+    entity_category: diagnostic
+    turn_on_action:
+      - lambda: |-
+          id(mb_bridge).set_enabled(true);
+          id(mb_bridge_enabled).publish_state(true);
+    turn_off_action:
+      - lambda: |-
+          id(mb_bridge).set_enabled(false);
+          id(mb_bridge_enabled).publish_state(false);
+
+  - platform: template
+    name: "Modbus Debug"
+    id: modbus_debug_switch
+    restore_mode: RESTORE_DEFAULT_OFF
+    icon: mdi:bug
+    entity_category: diagnostic
+    turn_on_action:
+      - lambda: |-
+          id(mb_bridge).set_debug(true);
+          id(modbus_debug_switch).publish_state(true);
+    turn_off_action:
+      - lambda: |-
+          id(mb_bridge).set_debug(false);
+          id(modbus_debug_switch).publish_state(false);
+
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      name: "IP Address"
+      entity_category: diagnostic
+    ssid:
+      name: "WiFi SSID"
+      entity_category: diagnostic
+    mac_address:
+      name: "MAC Address"
+      entity_category: diagnostic
+
+  - platform: version
+    name: "ESPHome Version"
+    entity_category: diagnostic
