@@ -28,11 +28,6 @@ esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
   comment: "Waveshare ESP32-S3-RS485-CAN – Modbus TCP/RTU bridge"
-  on_boot:
-    priority: 600
-    then:
-      - lambda: |-
-          id(mb_bridge_enabled).publish_state(id(mb_bridge).is_enabled());
 
 esp32:
   board: esp32-s3-devkitc-1
@@ -81,6 +76,23 @@ modbus_bridge:
           args: ['count']
 
 sensor:
+  - platform: uptime
+    name: "Uptime"
+    unit_of_measurement: "h"
+    accuracy_decimals: 1
+    entity_category: diagnostic
+    filters:
+      - lambda: return x / 3600.0;
+
+  - platform: template
+    name: "Free Heap"
+    unit_of_measurement: "kB"
+    accuracy_decimals: 1
+    update_interval: 60s
+    entity_category: diagnostic
+    lambda: |-
+      return heap_caps_get_free_size(MALLOC_CAP_8BIT) / 1024.0;
+
   - platform: template
     name: "TCP Clients"
     id: mb_tcp_clients
@@ -125,22 +137,6 @@ sensor:
 
 switch:
   - platform: template
-    id: mb_bridge_enabled
-    name: "Modbus Bridge Enabled"
-    restore_mode: ALWAYS_ON
-    optimistic: true
-    icon: mdi:bridge
-    entity_category: diagnostic
-    turn_on_action:
-      - lambda: |-
-          id(mb_bridge).set_enabled(true);
-          id(mb_bridge_enabled).publish_state(true);
-    turn_off_action:
-      - lambda: |-
-          id(mb_bridge).set_enabled(false);
-          id(mb_bridge_enabled).publish_state(false);
-
-  - platform: template
     name: "Modbus Debug"
     id: modbus_debug_switch
     restore_mode: RESTORE_DEFAULT_OFF
@@ -154,6 +150,24 @@ switch:
       - lambda: |-
           id(mb_bridge).set_debug(false);
           id(modbus_debug_switch).publish_state(false);
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: diagnostic
+
+interval:
+  - interval: 5min
+    then:
+      - lambda: |-
+          static int last_timeouts = 0;
+          int current = id(mb_bridge).get_timeouts();
+          int delta = current - last_timeouts;
+          if (delta > 30) {
+            ESP_LOGW("watchdog", "RTU timeout spike: %d in 5min, rebooting...", delta);
+            App.safe_reboot();
+          }
+          last_timeouts = current;
 
 text_sensor:
   - platform: wifi_info
