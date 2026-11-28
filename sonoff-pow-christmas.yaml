@@ -5,10 +5,13 @@ substitutions:
 
 esphome:
   name: ${device_name}
-  platform: ESP8266
+
+esp8266:
   board: esp01_1m
 
-<<: !include common.yaml
+packages:
+  common: !include common.yaml
+  wifi: !include wifi-cakovice.yaml
 
 i2c:
   sda: GPIO3
@@ -42,9 +45,7 @@ sun:
 
 # switch OFF
 time:
-  - platform: homeassistant
-    id: homeassistant_time
-    timezone: Europe/Prague
+  - id: !extend homeassistant_time
     on_time:
       # OFF Every evening
       - seconds: 00
