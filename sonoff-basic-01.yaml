@@ -5,15 +5,17 @@ substitutions:
 
 esphome:
   name: ${device_name}
-  platform: ESP8266
-  board: esp01_1m
   on_boot: # Set the initial state of the realy to ON
     priority: 250.0 # Wait until WiFi is connected to allow the sensor some time to settle
     then:
       - switch.turn_on: relay
 
-<<: !include common.yaml
-<<: !include wifi-ufo8.yaml
+esp8266:
+  board: esp01_1m
+
+packages:
+  common: !include common.yaml
+  wifi: !include wifi-ufo8.yaml
 
 sensor:
   - platform: wifi_signal
@@ -43,11 +45,11 @@ sun:
   longitude: !secret longitude_semanovice
 
   # switch ON
-  on_sunrise:
+  on_sunset:
     - then:
         - switch.turn_on: relay
 
   # switch OFF
-  on_sunset:
+  on_sunrise:
     - then:
         - switch.turn_off: relay
