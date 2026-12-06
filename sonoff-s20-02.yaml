@@ -53,7 +53,7 @@ time:
       # switch OFF Every night
       - seconds: 00
         minutes: 00
-        hours: 23
+        hours: 08
         days_of_week: MON-SUN
         then:
           - switch.turn_off: relay
