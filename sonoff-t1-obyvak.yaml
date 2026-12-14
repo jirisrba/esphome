@@ -4,19 +4,13 @@ substitutions:
 
 esphome:
   name: ${device_name}
-  platform: ESP8266
+
+esp8266:
   board: esp01_1m
 
-<<: !include common.yaml
-
-wifi:
-  ssid: !secret wifi_ssid
-  password: !secret wifi_pass
-  fast_connect: true
-  manual_ip:
-    static_ip: 192.168.1.23
-    gateway: 192.168.1.1
-    subnet: 255.255.255.0
+packages:
+  common: !include common.yaml
+  wifi: !include wifi-cakovice.yaml
 
 binary_sensor:
   - platform: gpio
