@@ -11,17 +11,20 @@
 
 substitutions:
   device_name: sonoff-s60-01
-  friendly_name: Sonoff S60 01
+  friendly_name: "Sonoff S60 01"
 
 esphome:
   name: ${device_name}
   friendly_name: ${friendly_name}
-  comment: "Sonoff S60TPF EU Smart Plug"
+  comment: "Sonoff S60TPF EU Smart Plug 01"
 
 esp32:
   variant: esp32c3
   framework:
     type: esp-idf
+
+preferences:
+  flash_write_interval: 5min
 
 packages:
   common: !include common.yaml

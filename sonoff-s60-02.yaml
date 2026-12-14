@@ -11,7 +11,7 @@
 
 substitutions:
   device_name: sonoff-s60-02
-  friendly_name: "Sonoff S60-02"
+  friendly_name: "Sonoff S60 02"
 
 esphome:
   name: ${device_name}
@@ -22,6 +22,9 @@ esp32:
   variant: esp32c3
   framework:
     type: esp-idf
+
+preferences:
+  flash_write_interval: 5min
 
 packages:
   common: !include common.yaml
