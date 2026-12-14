@@ -1,0 +1,110 @@
+# ============================================================
+# ESPHome configuration for Sonoff S60 EU (S60TPF / Type F)
+# MCU: ESP32-C3 | Power Monitoring IC: CSE7766 / CSE7759B
+#
+# GPIO pinout:
+#   Relay + Red LED : GPIO4
+#   Status Blue LED : GPIO5 (inverted)
+#   Energy Meter TX : GPIO7 (ESP32-C3 UART RX, 4800 8E1)
+#   Push Button     : GPIO9 (active LOW, internal pull-up)
+# ============================================================
+
+substitutions:
+  device_name: sonoff-s60-02
+  friendly_name: "Sonoff S60-02"
+
+esphome:
+  name: ${device_name}
+  friendly_name: ${friendly_name}
+  comment: "Sonoff S60TPF EU Smart Plug 02"
+
+esp32:
+  variant: esp32c3
+  framework:
+    type: esp-idf
+
+packages:
+  common: !include common.yaml
+  wifi: !include wifi-ufo8.yaml
+
+status_led:
+  pin:
+    number: GPIO5
+    inverted: true
+
+uart:
+  id: uart_cse7766
+  rx_pin: GPIO7
+  baud_rate: 4800
+  parity: EVEN
+  stop_bits: 1
+
+binary_sensor:
+  - platform: gpio
+    id: push_button
+    internal: true
+    pin:
+      number: GPIO9
+      ignore_strapping_warning: true
+      inverted: true
+      mode:
+        input: true
+        pullup: true
+    filters:
+      - delayed_on: 10ms
+      - delayed_off: 10ms
+    on_press:
+      - switch.toggle: relay
+
+switch:
+  - platform: gpio
+    id: relay
+    name: "Relay"
+    pin: GPIO4
+    restore_mode: RESTORE_DEFAULT_OFF
+
+sensor:
+  - platform: cse7766
+    uart_id: uart_cse7766
+    voltage:
+      name: "Voltage"
+      filters:
+        - throttle_average: 10s
+    current:
+      name: "Current"
+      filters:
+        - throttle_average: 10s
+    power:
+      name: "Power"
+      id: power_sensor
+      filters:
+        - throttle_average: 10s
+    energy:
+      name: "Energy"
+      filters:
+        - throttle: 10s
+
+  - platform: total_daily_energy
+    name: "Total Daily Energy"
+    time_id: homeassistant_time
+    power_id: power_sensor
+    unit_of_measurement: kWh
+    state_class: total_increasing
+    device_class: energy
+    accuracy_decimals: 3
+    filters:
+      - multiply: 0.001
+
+  - platform: wifi_signal
+    name: "WiFi Signal"
+    update_interval: 60s
+    entity_category: diagnostic
+
+  - platform: uptime
+    name: "Uptime"
+    entity_category: diagnostic
+
+button:
+  - platform: restart
+    name: "Restart"
+    entity_category: diagnostic
