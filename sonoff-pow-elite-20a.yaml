@@ -9,7 +9,9 @@ globals:
     restore_value: no
     initial_value: "230"
 
-<<: !include common.yaml
+packages:
+  common: !include common.yaml
+  wifi: !include wifi-cakovice.yaml
 
 esphome:
   name: $device_name
@@ -27,15 +29,13 @@ esphome:
 esp32:
   board: nodemcu-32s
 
-captive_portal:
-
 logger:
   level: DEBUG
 
 esp32_ble_tracker:
   scan_parameters:
-    interval: 1100ms
-    window: 1100ms
+    interval: 320ms
+    window: 300ms
     active: true
 
 bluetooth_proxy:
@@ -44,10 +44,10 @@ bluetooth_proxy:
 uart:
   rx_pin: GPIO16
   baud_rate: 4800
+  parity: EVEN
 
 sensor:
   - platform: cse7766
-    update_interval: 2s
     current:
       name: $friendly_name Current
       id: a_sensor
@@ -145,10 +145,6 @@ sensor:
     device_class: power_factor
     id: power_factor
     lambda: return id(w_sensor).state / id(v_sensor).state / id(a_sensor).state;
-
-  - platform: esp32_hall
-    name: $friendly_name ESP32 Hall Sensor
-    update_interval: 60s
 
 binary_sensor:
   - platform: gpio
