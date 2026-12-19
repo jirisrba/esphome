@@ -10,3 +10,18 @@ packages:
   common: !include common.yaml
   wifi: !include wifi-ufo8.yaml
   s60: !include common/sonoff_s60.yaml
+
+# Vanocni stromecek: zapnuto 8:00, vypnuto 23:00
+time:
+  - id: !extend homeassistant_time
+    on_time:
+      - seconds: 0
+        minutes: 0
+        hours: 8
+        then:
+          - switch.turn_on: relay
+      - seconds: 0
+        minutes: 0
+        hours: 23
+        then:
+          - switch.turn_off: relay
