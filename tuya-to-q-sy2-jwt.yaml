@@ -1,7 +1,7 @@
 ---
 substitutions:
   device_name: tuya-to-q-sy2-jwt
-  friendly_name: Mycka
+  friendly_name: Pračka
 
 esphome:
   name: ${device_name}
@@ -23,12 +23,6 @@ bk72xx:
 preferences:
   flash_write_interval: 1min
 
-web_server:
-  port: 80
-
-# Enable logging
-logger:
-
 uart:
   tx_pin: TX1
   rx_pin: RX1
@@ -47,7 +41,7 @@ switch:
       - switch.turn_on: off_relay
     optimistic: true
     internal: false #Hide - true \show - false
-    restore_mode: RESTORE_DEFAULT_ON
+    restore_mode: ALWAYS_ON
 
   - platform: gpio
     pin:
@@ -147,17 +141,3 @@ output:
       inverted: true
       mode:
         output: true
-
-sun:
-  latitude: !secret latitude_semanovice
-  longitude: !secret longitude_semanovice
-
-  # switch ON sunrise
-  # on_sunrise:
-  #   - then:
-  #       - switch.turn_on: relay
-
-  # switch OFF after sunset
-  on_sunset:
-    - then:
-        - switch.turn_off: relay
