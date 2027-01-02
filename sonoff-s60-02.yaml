@@ -8,5 +8,9 @@ esphome:
 
 packages:
   common: !include common.yaml
-  wifi: !include wifi-ufo8.yaml
+  wifi: !include wifi-cakovice.yaml
   s60: !include common/sonoff_s60.yaml
+
+switch:
+  - id: !extend relay
+    restore_mode: ALWAYS_ON
